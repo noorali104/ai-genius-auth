@@ -1,0 +1,221 @@
+{
+  "info": {
+    "name": "AI-Genius Auth API",
+    "description": "Complete JWT Authentication & RBAC workflow for AI-Genius SaaS Platform\n\n**Workflow:**\n1. Login → get accessToken\n2. Use accessToken to call protected AI endpoints\n3. When token expires → call /refresh\n4. Test role restrictions (403 on unauthorized roles)\n5. Logout",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "1. Register New User",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@aigenius.com\",\n  \"password\": \"MyPass@123\",\n  \"role\": \"Free_User\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Login as Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  console.log('Access token saved:', res.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@aigenius.com\",\n  \"password\": \"Admin@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Login as Premium User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"premium@aigenius.com\",\n  \"password\": \"Premium@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "4. Login as Free User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"free@aigenius.com\",\n  \"password\": \"Free@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "5. Refresh Access Token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/refresh",
+            "header": [],
+            "description": "Uses the httpOnly cookie set during login. The refreshToken cookie is sent automatically by the browser/Postman."
+          }
+        },
+        {
+          "name": "6. Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI Endpoints",
+      "item": [
+        {
+          "name": "7. Free Model (All Users)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/ai/free-model",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "8. Premium Model (Premium + Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/ai/premium-model",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Generate a detailed explanation of quantum computing.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "9. Purge Cache (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/ai/purge-cache",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ]
+          }
+        },
+        {
+          "name": "10. [Test 401] No Token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/ai/free-model",
+            "header": []
+          }
+        },
+        {
+          "name": "11. [Test 401] Expired/Bad Token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/ai/free-model",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer this.is.an.invalid.token"
+              }
+            ]
+          }
+        },
+        {
+          "name": "12. [Test 403] Free User → Premium Model",
+          "description": "Login as free@aigenius.com first, save token, then call this",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/ai/premium-model",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"I should not be allowed here.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "13. [Test 403] Premium User → Purge Cache",
+          "description": "Login as premium@aigenius.com first, save token, then call this",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/ai/purge-cache",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
